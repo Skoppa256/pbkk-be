@@ -1,0 +1,159 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  CUSTOMER
+  ADMIN
+}
+
+enum OrderStatus {
+  PENDING
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+}
+
+enum CoffeeProcess {
+  WASHED
+  NATURAL
+  HONEY
+  ANAEROBIC
+  SEMI_WASHED
+  OTHER
+}
+
+model User {
+  id        Int       @id @default(autoincrement())
+  name      String
+  email     String    @unique
+  password  String
+  role      UserRole  @default(CUSTOMER)
+  createdAt DateTime  @default(now())
+
+  // Refresh token (JWT)
+  refreshToken     String?     // store hashed refresh token
+
+  // Relations
+  products  Product[]      @relation("AdminProducts")
+  cart      Cart?
+  orders    Order[]        @relation("CustomerOrders")
+
+  lastLogin DateTime?
+}
+
+
+model Product {
+  id          Int          @id @default(autoincrement())
+  name        String
+  description String?
+
+  // Coffee-specific fields
+  origin       String?         // e.g., "Ethiopia - Yirgacheffe"
+  flavorNotes  String?         // e.g., "Floral, citrus, bergamot"
+  process      CoffeeProcess?  // enum
+  processor    String?         // farm/producer
+
+  price       Float
+  sku         String       @unique
+  stock       Int          @default(0)
+  createdAt   DateTime     @default(now())
+
+  // Seller/admin
+  seller      User         @relation("AdminProducts", fields: [sellerId], references: [id])
+  sellerId    Int
+
+  images      ProductImage[]
+  orderItems  OrderItem[]
+  cartItems   CartItem[]
+}
+
+model ProductImage {
+  id        Int       @id @default(autoincrement())
+  imageUrl  String
+  product   Product   @relation(fields: [productId], references: [id])
+  productId Int
+}
+
+model Cart {
+  id     Int     @id @default(autoincrement())
+
+  user   User    @relation(fields: [userId], references: [id])
+  userId Int     @unique
+
+  items  CartItem[]
+}
+
+model CartItem {
+  id        Int      @id @default(autoincrement())
+  quantity  Int      @default(1)
+
+  cart      Cart     @relation(fields: [cartId], references: [id])
+  cartId    Int
+
+  product   Product  @relation(fields: [productId], references: [id])
+  productId Int
+}
+
+model Order {
+  id             Int          @id @default(autoincrement())
+  orderNumber    String       @unique
+  status         OrderStatus  @default(PENDING)
+  createdAt      DateTime     @default(now())
+  paymentStatus  String @default("PENDING")
+
+  // PRICE SNAPSHOTS
+  subtotal       Float        @default(0)      // sum of items
+  shippingCost   Float        @default(0)      // RajaOngkir cost
+  total          Float        @default(0)      // subtotal + shipping
+
+  // CUSTOMER RELATION
+  customer       User         @relation("CustomerOrders", fields: [customerId], references: [id])
+  customerId     Int
+
+  // SHIPPING LOCATION DETAILS (STRUCTURED)
+  provinceId       Int?
+  provinceName     String?
+  cityId           Int?
+  cityName         String?
+  subdistrictId    Int?       // RajaOngkir "district_id"
+  subdistrictName  String?
+
+  // FULL ADDRESS (FREE TEXT)
+  addressDetail    String?    // street, RT/RW, building details
+
+  // SHIPPING LOGISTICS
+  courier          String?    // "jne", "tiki", "pos"
+  courierService   String?    // e.g. "REG", "OKE", "YES"
+  estimatedDelivery String?   // optional "2-3 days"
+  weight           Int?       // total weight snapshot in grams
+
+  // OLD TEXT ADDRESS (OPTIONAL)
+  shippingAddress  String?    // keep for backward compatibility
+
+  items            OrderItem[]
+}
+
+model OrderItem {
+  id        Int      @id @default(autoincrement())
+  quantity  Int
+  price     Float     // price at time of purchase
+
+  product   Product   @relation(fields: [productId], references: [id])
+  productId Int
+
+  order     Order     @relation(fields: [orderId], references: [id])
+  orderId   Int
+}

@@ -1,0 +1,15 @@
+-- AlterTable
+ALTER TABLE "Order" ADD COLUMN     "addressDetail" TEXT,
+ADD COLUMN     "cityId" INTEGER,
+ADD COLUMN     "cityName" TEXT,
+ADD COLUMN     "courier" TEXT,
+ADD COLUMN     "courierService" TEXT,
+ADD COLUMN     "estimatedDelivery" TEXT,
+ADD COLUMN     "provinceId" INTEGER,
+ADD COLUMN     "provinceName" TEXT,
+ADD COLUMN     "shippingCost" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN     "subdistrictId" INTEGER,
+ADD COLUMN     "subdistrictName" TEXT,
+ADD COLUMN     "subtotal" DOUBLE PRECISION NOT NULL DEFAULT 0,
+ADD COLUMN     "weight" INTEGER,
+ALTER COLUMN "shippingAddress" DROP NOT NULL;
